@@ -7,10 +7,13 @@ The AppSheetApp service lets you access the AppSheet API using Apps Script. The 
 - Read a table record
 - Update table records
 - Invoke an action you have defined in AppSheet (limited to certain action types)
+- fetchAll methods in parallel
 
 > **Note:** The AppSheet API is supported for Enterprise plans only.
 
 `AppSheetApp` has been created by Martin Hawksey (https://g.dev/mhawksey), Collaboration Engineer at [CTS](https://cts.co/).
+
+`fetchAll` has been added by Bien Lim, AppSheet enthusiast.
 
 ## Enabling the AppSheet API
 
@@ -22,7 +25,7 @@ This project is already published as an Apps Script library, making it easy to i
 
 1. In the **Libraries** section click on the **Add a library** button (＋)
 2. In the **Script ID** text box, enter
-   `19UWd_F9ht9KuE4gxeNdFG8qIMdBeTu5gXyecmPqr8yOEoVO8UcxBYVsJ` and click the **Lookup** button.
+   `1aXPRqSO_ulCdptqlpKm12o81pdOHUlxnr9n6Gw3AIXk0K8Xc_cNCbx4B` and click the **Lookup** button.
 3. Choose a version in the dropdown box (usually best to pick the latest
    version).
 4. Click the **Add** button.
@@ -42,7 +45,7 @@ Before you can start making calls to your AppSheet app you need to use the `conn
 
 Once you have connected to your app, you can use methods to add, delete, read, and update table records. The example below shows how to connect to your app and add two rows to a 'People' table:
 
-```
+```javascript
 /**
  * Example function for connecting your AppSheet app
  */
@@ -76,7 +79,7 @@ function addRowsToTable() {
 
 The returned records include all field values. This includes virtual fields and field values computed by worksheet formulas. The following is an example of a response body that might be returned from an `Add` operation (when new records are created) or a `Find` operation (when records are retrieved).
 
-```
+```javascript
 {
   "Rows": [
     {
@@ -110,11 +113,12 @@ For more detailed information on the data about the actions, properties, rows an
 | Method                                                     | Description                            |
 | :--------------------------------------------------------- | :------------------------------------- |
 | [`connect(appId, applicationAccessKey)`](#connect)         | Connect to an AppSheet App.            |
-| [`Add(tableName, rows, properties = {})`](#Add)            | Add records to a table.                |
-| [`Delete(tableName, rows, properties = {})`](#Delete)      | Delete records from a table.           |
-| [`Edit(tableName, rows, properties = {})`](#Edit)          | Update records in a table.             |
-| [`Find(tableName, rows, properties = {})`](#Find)          | Read records from a table.             |
-| [`Action(tableName, action, rows, properties = {})`](#Action)      | Invoke an action.                      |
+| [`Add(tableName, rows, properties = {}, isAsync = false)`](#Add)            | Add records to a table.                |
+| [`Delete(tableName, rows, properties = {}, isAsync = false)`](#Delete)      | Delete records from a table.           |
+| [`Edit(tableName, rows, properties = {}, isAsync = false)`](#Edit)          | Update records in a table.             |
+| [`Find(tableName, rows, properties = {}, isAsync = false)`](#Find)          | Read records from a table.             |
+| [`Action(tableName, action, rows, properties = {}, isAsync = false)`](#Action)      | Invoke an action.                      |
+| [`fetchAll(...request)`](#fetchAll)      | Run multiple method requests in parallel.                   |
 
 <a name="connect"></a>
 
@@ -131,7 +135,7 @@ To enable the AppSheet API in your app:
 1. Use your app ID and Access Key to connect Apps Script to your app
 
 
-```
+```javascript
 const AppSheet = AppSheetApp.connect('YOUR_APP_ID', 'YOUR_ACCESS_KEY');
 ```
 
@@ -142,7 +146,7 @@ const AppSheet = AppSheetApp.connect('YOUR_APP_ID', 'YOUR_ACCESS_KEY');
 
 <a name="Add"></a>
 
-## <code>Add(tableName, rows, properties) ⇒ Object</code>
+## <code>Add(tableName, rows, properties, isAsync) ⇒ Object</code>
 Add records to a table
 
 | Param | Type | Description |
@@ -150,11 +154,13 @@ Add records to a table
 | `tableName` | <code>String</code> | specifies the name of the table |
 | `rows` | <code>Array.&lt;Object&gt;</code> | One or more Rows elements. Each individual Row value must normally include the key field values of the record to be added. However, if the key field contains an Initial value, you can omit the key field value. For example, you should omit the key field value when the key field has an Initial value of UNIQUEID() or RANDBETWEEN(). The system will initialize the key field to the Initial value. |
 | `properties` | <code>Object</code> | **Optional**. Optional properties such as Locale, Location, Timezone, and UserId. [[Ref](https://support.google.com/appsheet/answer/10105398?hl=en#:~:text=for%20the%20table.-,Properties,-The%20properties%20of)] |
+| `isAsync` | <code>Bool</code> | **Optional** if true, return a AppSheet API request object instead of making an immediate API call |
+
 
 **Returns**: <code>Object</code> - AppSheet Response
 <a name="Delete"></a>
 
-## <code>Delete(tableName, rows, properties) ⇒ Object</code>
+## <code>Delete(tableName, rows, properties, isAsync) ⇒ Object</code>
 Delete records from a table
 
 | Param | Type | Description |
@@ -162,12 +168,14 @@ Delete records from a table
 | `tableName` | <code>String</code> | specifies the name of the table |
 | `rows` | <code>Array.&lt;Object&gt;</code> | One or more Rows elements to be deleted. Each Row value may contain field values of the key field values of the record to be deleted. |
 | `properties` | <code>Object</code> | **Optional**. Optional properties such as Locale, Location, Timezone, and UserId. [[Ref](https://support.google.com/appsheet/answer/10105398?hl=en#:~:text=for%20the%20table.-,Properties,-The%20properties%20of)] |
+| `isAsync` | <code>Bool</code> | **Optional** if true, return a AppSheet API request object instead of making an immediate API call |
+
 
 **Returns**: <code>Object</code> - AppSheet Response
 
 <a name="Edit"></a>
 
-## <code>Edit(tableName, rows, properties) ⇒ Object</code>
+## <code>Edit(tableName, rows, properties, isAsync) ⇒ Object</code>
 
 Update records in a table
 
@@ -176,6 +184,8 @@ Update records in a table
 | `tableName` | <code>String</code> | specifies the name of the table |
 | `rows` | <code>Array.&lt;Object&gt;</code> | One or more Row values to be updated. Each individual Row value must include the key field values of the record to be updated. |
 | `properties` | <code>Object</code> | **Optional**. Optional properties such as Locale, Location, Timezone, and UserId. [[Ref](https://support.google.com/appsheet/answer/10105398?hl=en#:~:text=for%20the%20table.-,Properties,-The%20properties%20of)] |
+| `isAsync` | <code>Bool</code> | **Optional** if true, return a AppSheet API request object instead of making an immediate API call |
+
 
 **Returns**: <code>Object</code> - AppSheet Response
 
@@ -195,7 +205,7 @@ In the `Selector` property, you can specify an expression to select and format t
 
 The `Find` is performed under the identity of the application owner by default. Your can override this by specifying the `RunAsUserEmail` property in the request properties.
 
-```
+```javascript
 /**
  * Return rows from a People table where age is greater or equal to 21
  * Run as user with the email an.example@email.com
@@ -218,6 +228,7 @@ function findRowsInTable(){
 | `tableName` | <code>String</code> | specifies the name of the table |
 | `rows` | <code>Array.&lt;Object&gt;</code> | **Optional**. You can omit the Selector property and specify input Rows containing the key values of the records to be read. |
 | `properties` | <code>Object</code> | **Optional**. Optional properties such as Locale, Location, Timezone, and UserId. [[Ref](https://support.google.com/appsheet/answer/10105398?hl=en#:~:text=for%20the%20table.-,Properties,-The%20properties%20of)]. Additionally the optional `Selector` property can used to specify an expression to select and format the rows returned [[Ref](https://support.google.com/appsheet/answer/10105770#:~:text=Read-,selected%20rows,-In%20the%20Selector)]. |
+| `isAsync` | <code>Bool</code> | **Optional** if true, return a AppSheet API request object instead of making an immediate API call |
 
 **Returns**: <code>Object</code> - AppSheet Response
 
@@ -232,5 +243,64 @@ Invoke an action
 | `rows` | <code>Array.&lt;Object&gt;</code> | One or more Rows elements specifying the key field values of the rows to which the action is to be applied. |
 | `action` | <code>String</code> | The action name. |
 | `properties` | <code>Object</code> | **Optional**. Optional properties such as Locale, Location, Timezone, and UserId. [[Ref](https://support.google.com/appsheet/answer/10105398?hl=en#:~:text=for%20the%20table.-,Properties,-The%20properties%20of)] |
+| `isAsync` | <code>Bool</code> | **Optional** if true, return a AppSheet API request object instead of making an immediate API call |
 
 **Returns**: <code>Object</code> - AppSheet Response
+
+<a name="fetchAll"></a>
+
+## <code>fetchAll(...request)</code>
+Run multiple method request in parallel. 
+
+| Param | Type | Description |
+| --- | --- | --- |
+| `...request` | <code>...&lt;Objects&gt;</code> | One or more AppSheet API request object |
+
+```javascript
+/**
+ * Executes multiple AppSheet API requests in parallel.
+ * This example shows how to perform Add, Delete, Edit, and Find operations simultaneously.
+ */
+function parallelRequest(){
+  // Replace with your actual App ID and Access Key
+  const AppSheet = new AppSheetApp('YOUR_APP_ID', 'YOUR_ACCESS_KEY');
+
+  // Placeholder data for demonstration
+  const properties = { "Locale": "en-US" };
+
+  // Sample data for adding a new record. The key field is usually omitted if it's auto-generated.
+  const dataToAdd = [{"Name": "John Doe", "Age": 30}];
+
+  // Sample data for editing an existing record. The key field is required to identify the row.
+  const dataToEdit = [{"ID": "unique-id-123", "Age": 31}];
+
+  // Sample data for deleting an existing record. The key field is required.
+  const dataToDelete = [{"ID": "unique-id-456"}];
+
+  // The fetchAll method takes multiple API calls as arguments.
+  // The 'true' argument tells each method to return a parameter object instead of
+  // making an immediate API call. These parameter objects are then passed to fetchAll().
+  const responses = AppSheet.fetchAll(
+    AppSheet.Add('People', dataToAdd, properties, true),
+    AppSheet.Delete('People', dataToDelete, properties, true),
+    AppSheet.Edit('People', dataToEdit, properties, true),
+    AppSheet.Find('People', [], properties, true)
+  );
+
+  // The responses are returned in an array, in the same order as the requests.
+  const [ respFromAdd, respFromDelete, respFromEdit, respFromFind ] = responses;
+
+  // You can now handle each response individually
+  console.log('Add Response:', respFromAdd);
+  console.log('Delete Response:', respFromDelete);
+  console.log('Edit Response:', respFromEdit);
+  console.log('Find Response:', respFromFind);
+}
+
+```
+
+
+
+
+
+
